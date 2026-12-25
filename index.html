@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#eef3fb">
+<title>Noroshi</title>
+<meta name="apple-mobile-web-app-title" content="Noroshi">
+<link rel="icon" href="flame.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>
+// iPhoneは、ホーム画面のアプリとSafariで記憶が別になる。鍵の付いた今のURLのまま追加されるよう、start_url のない設定を使う
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+document.head.insertAdjacentHTML('beforeend', `<link rel="manifest" href="${isIOS ? 'manifest-ios' : 'manifest'}.webmanifest">`);
+</script>
+<style>
+:root{--bg:#eef3fb;--ink:#2b3a55;--sub:#56637c;--line:#d5deec;--q1:#9358f7;--q2:#6197ee;--q3:#10b8d8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:20px 14px calc(24px + env(safe-area-inset-bottom))}
+h1,legend small,.msg p{word-break:auto-phrase;text-wrap:balance}
+h1{font-size:20px;line-height:1.4;margin:0 0 14px}
+fieldset{background:#fff;border:2px solid var(--c);border-radius:14px;padding:12px 10px 10px;margin:0 0 12px;min-width:0}
+legend{float:left;width:100%;padding:0 4px;margin:0 0 8px;font-weight:700;font-size:16px}
+legend b{color:var(--c);font-size:20px;margin-right:6px}
+legend small{display:block;font-size:13px;font-weight:400;color:var(--sub);line-height:1.5}
+.row{clear:both;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:92px;padding:6px 0;border:2px solid var(--line);border-radius:10px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+label span{font-size:12px;font-weight:700;white-space:nowrap;margin-top:6px}
+label:has(:checked){border-color:#d9480f;background:#fff1e6}
+label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+button{width:100%;min-height:54px;border:0;border-radius:14px;background:#c2410c;color:#fff;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer;touch-action:manipulation}
+button:disabled{background:#c9d2e0;color:#46536b;cursor:default}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.note{font-size:12px;color:var(--sub);margin:12px 4px 0}
+.err{color:#b42318;font-weight:700;font-size:14px;margin:0 4px 10px}
+.msg{text-align:center;padding-top:18vh}
+.msg p{margin:0 auto 14px;max-width:22em}
+.msg img{height:96px}
+.msg button{background:#fff;color:var(--ink);border:2px solid var(--line);margin-top:12px}
+details{background:#fff;border:2px solid var(--line);border-radius:14px;margin-top:18px;padding:0 14px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:700;font-size:15px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"開く";margin-left:auto;font-size:13px;color:var(--sub)}
+details[open] summary::after{content:"閉じる"}
+summary:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+details p,details ol{font-size:14px;margin:0 0 12px}
+details ol{padding-left:1.4em}
+.must{font-weight:700;color:#8a2c0a;background:#fff1e6;border-radius:10px;padding:10px 12px}
+.time{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:12px}
+input[type=time],input[type=text]{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;min-height:46px;padding:4px 10px}
+details button{margin-bottom:12px}
+button.sub{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.reg label{all:unset;display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+.reg input{width:100%;margin-bottom:18px}
+.reg .note{margin:0 0 16px}
+.reg .sub{margin-top:12px}
+.who{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--sub);margin:-10px 0 8px}
+.who button{width:auto;min-height:40px;background:none;color:var(--sub);font-size:13px;font-weight:400;text-decoration:underline;padding:0 10px}
+</style>
+</head>
+<body>
+<main>
+  <section id="loading" class="msg"><p>読み込んでいます…</p></section>
+
+  <form id="reg" class="reg" hidden>
+    <h1 id="regTitle">はじめに、会社名とお名前を教えてください</h1>
+    <label for="company">会社名・団体名</label>
+    <input id="company" type="text" maxlength="40" autocomplete="organization" placeholder="例：株式会社ノース" required>
+    <label for="pname">お名前</label>
+    <input id="pname" type="text" maxlength="20" autocomplete="name" placeholder="例：田中太郎" required>
+    <p class="note">お名前と回答は、職場であなたを支える方にお届けし、よりよい職場づくりのために利用いたします。</p>
+    <p id="regErr" class="err" role="alert" hidden></p>
+    <button id="regSend">同意して登録する</button>
+    <button id="regBack" type="button" class="sub" hidden>戻る</button>
+  </form>
+
+  <form id="form" hidden>
+    <h1 id="hello"></h1>
+    <p class="who"><span id="who"></span><button id="edit" type="button">直す</button></p>
+    <div id="qs"></div>
+    <p id="err" class="err" role="alert" hidden></p>
+    <button id="send" disabled>あと3問</button>
+    <p class="note">お名前と回答は、職場であなたを支える方にお届けし、よりよい職場づくりのために利用いたします。同意いただける方は、送信してください。</p>
+  </form>
+
+  <section id="done" class="msg" tabindex="-1" hidden>
+    <img src="flame.png" alt="">
+    <p><b>3つの質問すべてにお答えいただき、ありがとうございました。</b></p>
+    <p>今日も一日、お疲れさまでした。</p>
+    <p id="weak" hidden>炎が少し弱っているようです。無理をなさらず、周りの方にも頼ってくださいね。</p>
+    <button id="again" type="button">今日の回答を直す</button>
+  </section>
+
+  <section id="bad" class="msg" hidden>
+    <p id="badText"></p>
+    <button id="retry" type="button" hidden>もう一度読み込む</button>
+    <button id="again2" type="button" hidden>はじめから登録する</button>
+  </section>
+
+  <details id="notify" hidden>
+    <summary>お知らせを受け取る</summary>
+    <p id="nText"></p>
+    <ol id="nSteps" hidden>
+      <li>Safariの共有ボタンを押す</li>
+      <li>「ホーム画面に追加」を選ぶ</li>
+      <li><b>ホーム画面に置いたNoroshiを開く</b></li>
+      <li>そのアプリの中で「お知らせを受け取る」を押し、時間を選ぶ</li>
+    </ol>
+    <div id="nSet" hidden>
+      <div class="time"><label for="nTime" style="all:unset">お知らせの時間</label><input id="nTime" type="time" value="17:00" required></div>
+      <button id="nOn" type="button">この時間に受け取る</button>
+      <button id="nOff" type="button" class="sub" hidden>お知らせを止める</button>
+    </div>
+    <p id="nMsg" role="status" hidden></p>
+  </details>
+</main>
+<script>
+const API = 'https://cvnocqmthrkaqwbciipg.supabase.co/functions/v1/web-answer';
+const QS = [
+  ['今日の仕事', '今日の仕事で、あなたの炎はどんな様子でしたか？'],
+  ['仕事の環境', '仕事の環境の中で、あなたの炎はどんな様子ですか？'],
+  ['コンディション', '今のコンディション（体調・気持ち）で、あなたの炎はどんな様子ですか？'],
+];
+const LEVELS = [[5,'めらめら',46,1],[4,'しっかり',40,1],[3,'ふつう',33,1],[2,'くすぶり',26,.69],[1,'消えそう',19,.59]];
+const $ = (id) => document.getElementById(id);
+// 鍵は # の後ろに置く。# 以降はサーバーの記録に残らない
+const KEY = 'noroshi_k';
+const store = { get() { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
+const fromUrl = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+// ホーム画面や通知から開いたときはURLに鍵が付かないことがあるので、端末に覚えておく
+let token = fromUrl || store.get();
+
+function show(id) {
+  for (const s of ['loading', 'reg', 'form', 'done', 'bad']) $(s).hidden = s !== id;
+  scrollTo(0, 0);
+}
+function bad(text, retry) { $('badText').textContent = text; $('retry').hidden = !retry; $('again2').hidden = !!retry; $('notify').hidden = true; show('bad'); }
+async function call(data) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, ...data }), signal: AbortSignal.timeout(15000) });
+  const body = await r.json().catch(() => ({}));
+  if (r.status === 403) throw Object.assign(new Error('link'), { link: true });
+  if (!r.ok) throw new Error('server');
+  return body;
+}
+const LINK_MSG = '登録が見つかりませんでした。お手数ですが、もう一度登録してください。';
+
+$('qs').innerHTML = QS.map(([t, text], i) => `<fieldset style="--c:var(--q${i + 1})"><legend><b>Q${i + 1}</b>${t}<small>${text}</small></legend><div class="row">` +
+  LEVELS.map(([n, l, h, o]) => `<label><input type="radio" name="q${i + 1}" value="${n}"><img src="flame.png" alt="" height="${h}" style="opacity:${o}"><span>${l}</span></label>`).join('') +
+  '</div></fieldset>').join('');
+
+const picked = () => [1, 2, 3].map((n) => Number(new FormData($('form')).get('q' + n)) || null);
+function refresh() {
+  const left = picked().filter((v) => !v).length;
+  $('send').disabled = left > 0;
+  $('send').textContent = left ? `あと${left}問` : '送信する';
+}
+$('form').addEventListener('change', refresh);
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('send').disabled) return;
+  $('err').hidden = true;
+  $('send').disabled = true;
+  $('send').textContent = '送信しています…';
+  try {
+    const r = await call({ action: 'answer', scores: picked() });
+    $('weak').hidden = !r.weak;
+    show('done');
+    $('done').focus();
+  } catch (x) {
+    if (x.link) return bad(LINK_MSG);
+    $('err').textContent = '送信できませんでした。通信を確認して、もう一度押してください。';
+    $('err').hidden = false;
+  }
+  refresh();
+});
+$('again').onclick = () => { refresh(); show('form'); };
+$('retry').onclick = () => location.reload();
+addEventListener('hashchange', () => location.reload());
+
+// 名前と会社名
+let me = null;
+function openReg(editing) {
+  $('regTitle').textContent = editing ? '会社名とお名前を直す' : 'はじめに、会社名とお名前を教えてください';
+  $('company').value = editing ? me.company : '';
+  $('pname').value = editing ? me.name : '';
+  $('regSend').textContent = editing ? '保存する' : '同意して登録する';
+  $('regBack').hidden = !editing;
+  $('regErr').hidden = true;
+  $('notify').hidden = true;
+  show('reg');
+}
+function setMe(company, name) {
+  me = { company, name };
+  $('hello').textContent = `${name}さん、今日の炎はどんな様子ですか？`;
+  $('who').textContent = company;
+}
+$('edit').onclick = () => openReg(true);
+$('regBack').onclick = () => { $('notify').hidden = false; show('form'); };
+$('again2').onclick = () => { token = ''; me = null; store.set(''); history.replaceState(null, '', location.pathname); openReg(false); };
+$('reg').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('regErr').hidden = true;
+  $('regSend').disabled = true;
+  const data = { company: $('company').value, name: $('pname').value };
+  try {
+    if (me) {
+      const r = await call({ action: 'profile', ...data });
+      setMe(r.company, r.name);
+      $('notify').hidden = false;
+      show('form');
+    } else {
+      token = (await call({ action: 'register', ...data })).token;
+      store.set(token);
+      if (isIOS) history.replaceState(null, '', '#k=' + token);
+      await start();
+    }
+  } catch (x) {
+    $('regErr').textContent = '登録できませんでした。入力と通信を確認して、もう一度押してください。';
+    $('regErr').hidden = false;
+  }
+  $('regSend').disabled = false;
+});
+
+// お知らせ(通知)
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let reg, vapidKey;
+const nMsg = (t) => { $('nMsg').textContent = t; $('nMsg').hidden = !t; };
+function nState(remind) {
+  $('nSet').hidden = false;
+  $('nOff').hidden = !remind;
+  if (remind) $('nTime').value = remind;
+  $('nOn').textContent = remind ? 'この時間に変える' : 'この時間に受け取る';
+  $('nText').textContent = remind ? `平日の${remind}ごろにお知らせします。休日、祝日は通知しません。その日に回答した方にも届きません。`
+    : '平日の選んだ時間に、回答のお知らせが届きます。休日、祝日は通知しません。';
+}
+function setupNotify(remind) {
+  $('notify').hidden = false;
+  if (isIOS && !standalone) {
+    $('nText').textContent = '通知は、ホーム画面に置いたアプリから設定してください。いま開いているこの画面からは設定できません。';
+    $('nText').className = 'must';
+    $('nSteps').hidden = false;
+  } else if (!canPush) {
+    $('nText').textContent = 'この画面ではお知らせを受け取れません。iPhoneはSafari、AndroidはChromeで開いてください。';
+  } else nState(remind);
+}
+$('nOn').onclick = async () => {
+  if (!$('nTime').reportValidity()) return;
+  nMsg('');
+  $('nOn').disabled = true;
+  try {
+    // iPhoneでは、押した直後に許可を求めないと確認の画面が出ない
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return nMsg('お知らせが許可されていません。スマホの設定で、Noroshi（またはブラウザ）の通知を許可してください。');
+    const raw = Uint8Array.from(atob(vapidKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+    try {
+      const r = await call({ action: 'push_on', endpoint: sub.endpoint, time: $('nTime').value });
+      nState(r.remind);
+      nMsg(r.tested ? '設定しました。確認のため、お知らせを1通送りました。' : '時間を変えました。');
+    } catch (x) {
+      await call({ action: 'push_off', endpoint: sub.endpoint }).catch(() => {});
+      throw x;
+    }
+  } catch (x) {
+    console.error(x);
+    nMsg('設定できませんでした。通信を確認して、もう一度押してください。');
+  } finally { $('nOn').disabled = false; }
+};
+$('nOff').onclick = async () => {
+  nMsg('');
+  $('nOff').disabled = true;
+  try {
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { await call({ action: 'push_off', endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    nState(null);
+    nMsg('お知らせを止めました。');
+  } catch { nMsg('止められませんでした。通信を確認して、もう一度押してください。'); }
+  finally { $('nOff').disabled = false; }
+};
+
+async function start() {
+  if (!token) return openReg(false);
+  let endpoint;
+  if (canPush && !reg) {
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 5000))]);
+      endpoint = (await reg.pushManager.getSubscription())?.endpoint;
+    } catch (x) { console.error(x); }
+  }
+  try {
+    const { name, company, vapid, remind } = await call({ action: 'me', endpoint });
+    store.set(token);
+    vapidKey = vapid;
+    setMe(company, name);
+    show('form');
+    if (!canPush || reg || (isIOS && !standalone)) setupNotify(remind);
+  } catch (x) {
+    x.link ? bad(LINK_MSG) : bad('読み込めませんでした。通信を確認してください。', true);
+  }
+}
+start();
+</script>
+</body>
+</html>
