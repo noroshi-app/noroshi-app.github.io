@@ -55,6 +55,7 @@ details ol{padding-left:1.4em}
 input[type=time],input[type=text]{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;min-height:46px;padding:4px 10px}
 details button{margin-bottom:12px}
 button.sub{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.nb{display:inline-block}
 .reg label{all:unset;display:block;font-weight:700;font-size:15px;margin:0 0 6px}
 .reg input{width:100%;margin-bottom:18px}
 .reg .note{margin:0 0 16px}
@@ -68,7 +69,7 @@ button.sub{background:#fff;color:var(--ink);border:2px solid var(--line)}
   <section id="loading" class="msg"><p>読み込んでいます…</p></section>
 
   <form id="reg" class="reg" hidden>
-    <h1 id="regTitle">はじめに、会社名とお名前を教えてください</h1>
+    <h1 id="regTitle">はじめに、<br><span class="nb">会社名とお名前を</span><span class="nb">教えてください</span></h1>
     <label for="company">会社名・団体名</label>
     <input id="company" type="text" maxlength="40" autocomplete="organization" placeholder="例：株式会社ノース" required>
     <label for="pname">お名前</label>
@@ -185,7 +186,7 @@ addEventListener('hashchange', () => location.reload());
 // 名前と会社名
 let me = null;
 function openReg(editing) {
-  $('regTitle').textContent = editing ? '会社名とお名前を直す' : 'はじめに、会社名とお名前を教えてください';
+  $('regTitle').innerHTML = editing ? '会社名とお名前を直す' : 'はじめに、<br><span class="nb">会社名とお名前を</span><span class="nb">教えてください</span>';
   $('company').value = editing ? me.company : '';
   $('pname').value = editing ? me.name : '';
   $('regSend').textContent = editing ? '保存する' : '同意して登録する';
