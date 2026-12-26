@@ -197,7 +197,9 @@ function openReg(editing) {
 }
 function setMe(company, name) {
   me = { company, name };
-  $('hello').textContent = `${name}さん、今日の炎はどんな様子ですか？`;
+  // 名前は本人が入力した文字なので、HTMLとして扱わない
+  $('hello').innerHTML = '<span></span>さん、<br><span class="nb">今日の炎は</span><span class="nb">どんな様子ですか？</span>';
+  $('hello').firstChild.textContent = name;
   $('who').textContent = company;
 }
 $('edit').onclick = () => openReg(true);
