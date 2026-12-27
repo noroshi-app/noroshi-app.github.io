@@ -135,11 +135,15 @@ const LEVELS = [[5,'めらめら',50,1],[4,'しっかり',43,1],[3,'ふつう',3
 const phrases = (t) => t.split('|').map((x) => `<span class="nb">${x}</span>`).join('');
 const $ = (id) => document.getElementById(id);
 // 鍵は # の後ろに置く。# 以降はサーバーの記録に残らない
-const KEY = 'noroshi_k';
+// 以前の noroshi_k には、共有されたリンクから他の人の鍵が入っていることがある。ブラウザでは使わない
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const KEY = standalone ? 'noroshi_k' : 'noroshi_k2';
 const store = { get() { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
 const fromUrl = new URLSearchParams(location.hash.slice(1)).get('k') || '';
-// ホーム画面や通知から開いたときはURLに鍵が付かないことがあるので、端末に覚えておく
-let token = fromUrl || store.get();
+// URLの鍵は、ホーム画面のアプリに登録を引き継ぐためだけに使う。
+// ブラウザで開いたときは、人から共有されたリンクかもしれないので使わずに消す
+let token = store.get() || (standalone ? fromUrl : '');
+if (fromUrl && !standalone) history.replaceState(null, '', location.pathname);
 
 function show(id) {
   for (const s of ['loading', 'reg', 'form', 'done', 'bad']) $(s).hidden = s !== id;
@@ -224,7 +228,6 @@ $('reg').addEventListener('submit', async (e) => {
     } else {
       token = (await call({ action: 'register', ...data })).token;
       store.set(token);
-      if (isIOS) history.replaceState(null, '', '#k=' + token);
       await start();
     }
   } catch (x) {
@@ -235,7 +238,6 @@ $('reg').addEventListener('submit', async (e) => {
 });
 
 // お知らせ(通知)
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let reg, vapidKey;
 const nMsg = (t) => { $('nMsg').textContent = t; $('nMsg').hidden = !t; };
@@ -305,6 +307,7 @@ async function start() {
   try {
     const { name, company, vapid, remind } = await call({ action: 'me', endpoint });
     store.set(token);
+    if (isIOS && !standalone) history.replaceState(null, '', '#k=' + token);
     vapidKey = vapid;
     setMe(company, name);
     show('form');
